@@ -1,7 +1,7 @@
 """ps5lm_server — OpenAI + Anthropic compatible HTTP front end for `flash_decode --serve` (S14).
 
-    sudo python3 ps5lm_server.py --model ~/ps5lm/model --bin ~/ps5lm/build14/flash_decode \
-        --shaders ~/ps5lm/build14/shaders [--bits 2] [--pool-gib 8.5] [--port 8081] [--thinking]
+    sudo python3 ps5lm_server.py --model ~/ps5lm/model --bin ~/ps5lm-qwen4/qwen4_flash_decode \
+        --shaders ~/ps5lm/build-qwen4/qwen4-shaders [--bits 2] [--pool-gib 8.5] [--port 8081] [--thinking]
 
 The C++ engine owns the GPU, the expert pool and the recurrent/KV state; this process only does HTTP, the
 chat template (the model's own chat_template.jinja), tokenisation and output parsing (<think>, qwen3-coder
@@ -25,6 +25,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import jinja2
+from jinja2.ext import Extension
 from tokenizers import Tokenizer
 
 IM_END, EOT = 248046, 248044
@@ -34,6 +35,15 @@ MAX_BODY = 64 << 20
 
 
 # ----------------------------------------------------------------------------- engine process
+class GenerationExtension(Extension):
+    tags = {"generation"}
+    def parse(self, parser):
+        lineno = next(parser.stream).lineno
+        body = parser.parse_statements(["name:endgeneration"], drop_needle=True)
+        return jinja2.nodes.CallBlock(self.call_method("_render"), [], [], body).set_lineno(lineno)
+    def _render(self, context, caller):
+        return caller()
+
 class Engine:
     def __init__(self, a):
         cmd = ["sudo", a.bin, "--serve", "--model", a.model, "--shaders", a.shaders, "--bits", str(a.bits),
@@ -120,7 +130,7 @@ class Engine:
 
 # ----------------------------------------------------------------------------- template + parsing
 def make_template(model_dir):
-    env = jinja2.Environment(trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols"])
+    env = jinja2.Environment(trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols", GenerationExtension])
 
     def raise_exception(msg):
         raise ValueError(msg)
@@ -917,8 +927,8 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=os.path.expanduser("~/ps5lm/model"))
-    ap.add_argument("--bin", default=os.path.expanduser("~/ps5lm/build14/flash_decode"))
-    ap.add_argument("--shaders", default=os.path.expanduser("~/ps5lm/build14/shaders"))
+    ap.add_argument("--bin", default=os.path.expanduser("~/ps5lm/build-qwen4/qwen_flash_decode"))
+    ap.add_argument("--shaders", default=os.path.expanduser("~/ps5lm/build-qwen4/qwen4_shaders"))
     ap.add_argument("--bits", type=int, default=2)
     ap.add_argument("--pack", default=None, help="expert pack file name in --model (default: the --bits pack)")
     ap.add_argument("--spec", type=int, default=0, help="speculative decoding depth (MTP drafts per verify; 1 = best measured)")
