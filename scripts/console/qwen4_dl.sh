@@ -26,7 +26,6 @@ FILES=(
   model-00001-of-00002.safetensors
   model-00002-of-00002.safetensors
   ngram_embedding.safetensors
-  mtp2.safetensors
   mtp3.safetensors
   chat_template.jinja
 )
