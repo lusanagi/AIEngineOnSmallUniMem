@@ -66,6 +66,8 @@ doctor() {
   [ -e /dev/ps5lowmem ] && ok "/dev/ps5lowmem (the extra 750 MiB expert tier)" || warn "/dev/ps5lowmem is missing (build and load scripts/console/s31, see ps5/appliance/README.md). Everything still runs, a little slower"
   say "3. build tools"
   local t
+  python3 -c "import tokenizers" 2>/dev/null && ok "python-tokenizers" || bad "python-tokenizers missing. Fix: sudo pacman -S python-tokenizers"
+  python3 -c "import jinja2" 2>/dev/null && ok "python-jinja2" || bad "python-jinja2 missing. Fix: sudo pacman -S python-jinja"
   for t in cmake ninja glslc python3 pkg-config git curl; do command -v $t >/dev/null && ok "$t" || bad "$t is missing. Fix: sudo pacman -S base-devel cmake ninja shaderc python git curl"; done
   pkg-config --exists liburing && ok "liburing" || bad "liburing is missing. Fix: sudo pacman -S liburing"
   pkg-config --exists vulkan  && ok "vulkan headers" || bad "vulkan headers are missing. Fix: sudo pacman -S vulkan-headers vulkan-radeon"
@@ -172,6 +174,15 @@ serve() {
   done; echo
   local IP; IP=$(hostname -I 2>/dev/null | awk '{print $1}'); IP=${IP:-CONSOLE-IP}
   if [ "$up" -eq 1 ]; then
+    case $MODEL in
+      qwen4)
+        sudo install -m 0644 "$SRC/scripts/console/ps5lm-qwen4.service" /etc/systemd/system/ps5lm-qwen4.service
+        sudo systemctl disable --now ps5lm-server.service ps5lm-dash.service 2>/dev/null || true
+        sudo systemctl enable ps5lm-qwen4.service
+        sudo systemctl daemon-reload
+        ok "boot service installed: qwen4 autostarts on every AI-mode boot"
+        ;;
+    esac
     ok "running. Dashboard and chat: http://$IP:8080   API (OpenAI and Anthropic compatible): http://$IP:8081"
     echo "  switch models later from the dashboard's model cards, or: bash scripts/console/model_switch.sh status"
   else
