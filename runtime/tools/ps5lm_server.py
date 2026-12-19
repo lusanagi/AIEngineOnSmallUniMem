@@ -1,6 +1,6 @@
 """ps5lm_server — OpenAI + Anthropic compatible HTTP front end for `flash_decode --serve` (S14).
 
-    sudo python3 ps5lm_server.py --model ~/ps5lm/model --bin ~/ps5lm-qwen4/qwen4_flash_decode \
+    sudo python3 ps5lm_server.py --model ~/ps5lm/qwen4 --bin ~/ps5lm-qwen4/qwen4_flash_decode \
         --shaders ~/ps5lm/build-qwen4/shaders [--bits 2] [--pool-gib 8.5] [--port 8081] [--thinking]
 
 The C++ engine owns the GPU, the expert pool and the recurrent/KV state; this process only does HTTP, the
@@ -926,7 +926,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=os.path.expanduser("~/ps5lm/model"))
+    ap.add_argument("--model", default=os.path.expanduser("~/ps5lm/qwen4"))
     ap.add_argument("--bin", default=os.path.expanduser("~/ps5lm/build-qwen4/qwen_flash_decode"))
     ap.add_argument("--shaders", default=os.path.expanduser("~/ps5lm/build-qwen4/shaders"))
     ap.add_argument("--bits", type=int, default=2)
