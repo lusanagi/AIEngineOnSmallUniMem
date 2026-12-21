@@ -174,7 +174,7 @@ case "$MODE" in
     setsid -f python3 /home/steam/ps5lm/src/runtime-qwen4/tools/qwen4_server.py \
       --model "$MODEL" --pack-dir "$MODEL" --pack "$PACK" --max-ctx 0 \
       --bin "$BIN" --shaders /home/steam/ps5lm/build-qwen4/shaders --port 8081 \
-      --engine-args "--mode hybrid --kv-reserve-mb 550 --mtp --mtp-k 3 --mtp-gate -1 --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4/sessions --kv-store-gb 16 --vision auto --ablit auto" \
+      --engine-args "--mode hybrid --kv-reserve-mb 550 --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4/sessions --kv-store-gb 16 --vision auto --ablit auto" \
       >> /home/steam/ps5lm/qwen4/server.log 2>&1 < /dev/null 9>&-
     sleep 2
     start_unified_dash "$MODEL" /home/steam/ps5lm/src/runtime-qwen4 /home/steam/ps5lm/qwen4/dash.jsonl /home/steam/ps5lm/qwen4/dash.log 1
