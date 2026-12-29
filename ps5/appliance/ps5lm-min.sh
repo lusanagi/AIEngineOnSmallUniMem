@@ -29,6 +29,7 @@ set -uo pipefail
 
 STATE=/run/ps5lm-min            # tmpfs: runtime state dies with the boot, exactly like the changes it undoes
 CMDLINE=/boot/efi/cmdline.txt
+KEXEC=/usr/local/bin/reboot-with-kexec
 USER_NAME=steam
 
 SYSTEM_UNITS=(sddm.service getty@tty1.service bluetooth.service udisks2.service upower.service polkit.service
@@ -220,7 +221,7 @@ cmd_install() {
     need_root install
     local src f
     src=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-    for f in ps5lm-min.sh ps5lm-min.service ps5lm-server.service ps5lm-dash.service getty-tty1-ps5lm-ai.conf etc-ps5lm/server.env; do
+    for f in ps5lm-min.sh ps5lm-min.service ps5lm-server.service ps5lm-dash.service getty-tty1-ps5lm-ai.conf etc-ps5lm/server.env reboot-with-kexec.sh; do
         [ -f "$src/$f" ] || { log "missing $src/$f (run install from the repo copy: sudo bash ps5/appliance/ps5lm-min.sh install)"; exit 1; }
     done
     install -m 0755 "$src/ps5lm-min.sh" /usr/local/sbin/ps5lm-min
@@ -228,8 +229,16 @@ cmd_install() {
     install -d /etc/systemd/system/getty@tty1.service.d /etc/ps5lm
     install -m 0644 "$src/getty-tty1-ps5lm-ai.conf" /etc/systemd/system/getty@tty1.service.d/zz-ps5lm-ai.conf
     [ -f /etc/ps5lm/server.env ] || install -m 0644 "$src/etc-ps5lm/server.env" /etc/ps5lm/server.env
+    mkdir -p /etc/systemd/system/systemd-reboot.service.d
+    tee /etc/systemd/system/systemd-reboot.service.d/override.conf << 'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/reboot-with-kexec
+EOF
     systemctl daemon-reload
     systemctl enable ps5lm-min.service ps5lm-server.service ps5lm-dash.service
+    cp -f "$src/reboot-with-kexec.sh" "$KEXEC"
+    chmod 0755 "$KEXEC"
     log "installed. Both units are inert until 'sudo ps5lm-min boot ai' + a soft reboot."
 }
 
