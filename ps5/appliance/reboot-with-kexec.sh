@@ -1,8 +1,15 @@
 #!/bin/bash
 # script to force soft reboot with kexec
-set -e
-K=$(ls -1t /boot/vmlinuz-* | head -1)
-[ -n "$K" ] || K=/boot/vmlinuz
+set -eu
+K=$(ls -1t /boot/vmlinuz-* 2>/dev/null | head -1)
+if [ -z "$K" ]; then
+    echo "reboot-with-kexec: no /boot/vmlinuz-* found" >&2
+    exit 1
+fi
 I="/boot/initrd.img-${K##*/vmlinuz-}"
-kexec -l "$K" --initrd="$I" --reuse-cmdline 2>/dev/null
+if [ ! -f "$K" ] || [ ! -f "$I" ]; then
+    echo "reboot-with-kexec: missing $K or $I" >&2
+    exit 1
+fi
+kexec -l "$K" --initrd="$I" --reuse-cmdline
 exec kexec -e
