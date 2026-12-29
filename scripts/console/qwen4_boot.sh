@@ -10,7 +10,7 @@ if pgrep -f '^python3 [^ ]*tools/qwen4_server\.py' > /dev/null; then
   exit 0
 fi
 for i in $(seq 60); do [ -e /dev/ps5lowmem ] && break; sleep 1; done
-bash /home/steam/ps5lm/src/scripts/console/model_switch.sh qwen4-hybrid
+bash /home/steam/ps5lm/src/scripts/console/model_switch.sh qwen4-resident
 for i in $(seq 300); do curl -s -m 2 http://127.0.0.1:8081/health > /dev/null && break; sleep 2; done
 echo "$(date) server: $(curl -s -m 5 http://127.0.0.1:8081/health)"
 for i in $(seq 30); do curl -s -m 2 -o /dev/null http://127.0.0.1:8080/api/stats && break; sleep 1; done

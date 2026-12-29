@@ -145,7 +145,7 @@ case "$MODE" in
         python3 /home/steam/ps5lm/src/runtime-qwen4/tools/qwen4_server.py \
           --model "'"$MODEL"'" --pack-dir "'"$MODEL"'" --pack "'"$PACK"'" --max-ctx 0 \
           --bin "'"$BIN"'" --shaders /home/steam/ps5lm/build-qwen4/shaders --port 8081 \
-          --engine-args "--mode resident --mtp --mtp-k 3 --mtp-gate -1 --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4/sessions --kv-store-gb 16 --vision auto --ablit auto"
+          --engine-args "--mode resident --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4/sessions --kv-store-gb 16 --vision auto --ablit auto"
         rc=$?
         [ -f /tmp/ps5lm_qwen4_sup.pid ] && [ "$(cat /tmp/ps5lm_qwen4_sup.pid 2>/dev/null)" = "$$" ] || break
         echo "[watchdog] qwen4_server exited (rc=$rc) at $(date -Is); restarting in 3s..."
@@ -159,8 +159,8 @@ case "$MODE" in
     ;;
 
   qwen4-hybrid|hybrid|qwen4-hybrid-k4|hybrid-k4)
-    BIN="/home/steam/ps5lm/build-qwen4/qwen4_flash_decode"
-    MODEL="/home/steam/ps5lm/qwen4"
+    BIN="/home/steam/ps5lm/build-qwen4-hybrid/qwen4-hybrid_flash_decode"
+    MODEL="/home/steam/ps5lm/qwen4-hybrid"
     PACK="qwen4_317"
     TAG="3.17bpw_h4_ng8 (hybrid pool)"
     case "$MODE" in *k4) PACK="qwen4_317k4"; TAG="3.17bpw_h4_ng8 + K4 trunk (M4+M5)";; esac
@@ -170,15 +170,15 @@ case "$MODE" in
     echo "Switching to Qwen4-35B-A3B [hybrid mode, $TAG, Q4 KV + sparse idx + 1M kv-store + GPU vision]..."
     stop_all
     sudo sysctl -w vm.nr_hugepages=0 >/dev/null 2>&1 || true
-    mkdir -p /home/steam/ps5lm/qwen4/sessions
+    mkdir -p /home/steam/ps5lm/qwen4-hybrid/sessions
     setsid -f python3 /home/steam/ps5lm/src/runtime-qwen4/tools/qwen4_server.py \
       --model "$MODEL" --pack-dir "$MODEL" --pack "$PACK" --max-ctx 0 \
-      --bin "$BIN" --shaders /home/steam/ps5lm/build-qwen4/shaders --port 8081 \
-      --engine-args "--mode hybrid --kv-reserve-mb 550 --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4/sessions --kv-store-gb 16 --vision auto --ablit auto" \
-      >> /home/steam/ps5lm/qwen4/server.log 2>&1 < /dev/null 9>&-
+      --bin "$BIN" --shaders /home/steam/ps5lm/build-qwen4-hybrid/shaders --port 8081 \
+      --engine-args "--mode hybrid --kv-reserve-mb 550 --kv-bits 4 --kv-store /home/steam/ps5lm/qwen4-hybrid/sessions --kv-store-gb 16 --vision auto --ablit auto" \
+      >> /home/steam/ps5lm/qwen4-hybrid/server.log 2>&1 < /dev/null 9>&-
     sleep 2
-    start_unified_dash "$MODEL" /home/steam/ps5lm/src/runtime-qwen4 /home/steam/ps5lm/qwen4/dash.jsonl /home/steam/ps5lm/qwen4/dash.log 1
-    echo "Started $MODE on :8081 + unified dash on :8080 (log: ~/ps5lm/qwen4/server.log)"
+    start_unified_dash "$MODEL" /home/steam/ps5lm/src/runtime-qwen4-hybrid /home/steam/ps5lm/qwen4-hybrid/dash.jsonl /home/steam/ps5lm/qwen4-hybrid/dash.log 1
+    echo "Started $MODE on :8081 + unified dash on :8080 (log: ~/ps5lm/qwen4-hybrid/server.log)"
     ;;
 
   qwen-flash-next|flash-next|qfn)

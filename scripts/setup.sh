@@ -38,8 +38,8 @@ bad()  { printf '  FAIL  %s\n' "$*"; FAILS=$((FAILS+1)); }
 die()  { printf '\n  STOPPED: %s\n' "$*" >&2; exit 1; }
 mkdir -p "$R" 2>/dev/null || true
 
-need_model() { case "$MODEL" in qwen4|qwen38|glm|ds41) ;; *) die "name a model: bash scripts/setup.sh $CMD qwen4|qwen38|glm|ds41";; esac; }
-engine_running() { pgrep -f '(^|/)((glm|qwen4|ds41)_)?(flash_)?decode( |$)|(glm|qwen4|ds41|ps5lm)_server\.py' >/dev/null; }
+need_model() { case "$MODEL" in qwen4|qwen4-hybrid|qwen38|glm|ds41) ;; *) die "name a model: bash scripts/setup.sh $CMD qwen4|qwen4-hybrid|qwen38|glm|ds41";; esac; }
+engine_running() { pgrep -f '(^|/)((glm|qwen4|ds41)_)?(flash_)?decode( |$)|(glm|qwen4|qwen4-hybrid|ds41|ps5lm)_server\.py' >/dev/null; }
 free_gib() { df -P --block-size=1G "$R" 2>/dev/null | awk 'NR==2{print $4}'; }
 need_disk() {
   local have; have=$(free_gib)
@@ -78,7 +78,7 @@ doctor() {
   engine_running && warn "an engine is running: that is fine for 'serve', but build and fetch need it stopped"
   echo "  note: AI mode has no NTP, so the clock drifts; if a build misbehaves set it: sudo date -s '<now>'"
   say "result"
-  if [ "$FAILS" -eq 0 ]; then ok "ready: bash scripts/setup.sh all qwen4   (or qwen38, glm, ds41)"; else
+  if [ "$FAILS" -eq 0 ]; then ok "ready: bash scripts/setup.sh all qwen4   (or qwen-hybrid, qwen38, glm, ds41)"; else
     printf '  %s problem(s) marked FAIL above. Fix them and run doctor again.\n' "$FAILS"; fi
   return "$FAILS"
 }
@@ -92,6 +92,8 @@ build() {
             cmake --build "$R/build14" --target flash_decode ps5lm_shaders pack_convert ;;
     qwen4)  cmake -S "$SRC/runtime-qwen4" -B "$R/build-qwen4" -G Ninja -DCMAKE_BUILD_TYPE=Release && \
             cmake --build "$R/build-qwen4" --target qwen4_flash_decode qwen4_shaders ;;
+    qwen4-hybrid)  cmake -S "$SRC/runtime-qwen4-hybrid" -B "$R/build-qwen4-hybrid" -G Ninja -DCMAKE_BUILD_TYPE=Release && \
+            cmake --build "$R/build-qwen4-hybrid" --target qwen4-hybrid_flash_decode qwen4-hybrid_shaders ;;
     glm)    cmake -S "$SRC/runtime-glm" -B "$R/build-glm" -G Ninja -DCMAKE_BUILD_TYPE=Release -DPS5LM_HIP=OFF && \
             cmake --build "$R/build-glm" --target glm_flash_decode ps5lm_shaders ;;
     ds41)   [ -f "$SRC/runtime-ds41/CMakeLists.txt" ] || die "runtime-ds41/CMakeLists.txt is missing."
@@ -114,6 +116,19 @@ fetch() {
       local f
       for f in tokenizer.json tokenizer_config.json config.json preprocessor_config.json video_preprocessor_config.json vocab.json; do
         [ -f "$R/qwen4-exl3-265/$f" ] && cp -f "$R/qwen4-exl3-265/$f" "$Q/$f"
+      done
+      [ -s "$Q/chat_template.jinja" ] || hf download Qwen/Qwen4-35B-A3B chat_template.jinja --local-dir "$Q" >/dev/null 2>&1
+      have_files "$Q/tokenizer.json" "$Q/chat_template.jinja" || die "the tokenizer or chat template is missing in $Q; fetch them with: hf download Qwen/Qwen4-35B-A3B tokenizer.json chat_template.jinja --local-dir $Q"
+      ;;
+    qwen4-hybrid)
+      local Q=$R/qwen4-hybrid
+      if have_files "$Q/qwen4_317.pack" "$Q/qwen4_317_trunk.safetensors" "$Q/tokenizer.json" "$Q/chat_template.jinja"; then ok "qwen4 files already present"; return; fi
+      need_disk 50
+      bash "$SRC/scripts/console/qwen4-hybrid_dl.sh" 3.17bpw_h4_ng8 "$R/qwen4-exl3-317" || die "download failed; run the same command again to resume"
+      python3 "$SRC/runtime-qwen4-hybrid/tools/pack_qwen4.py" "$R/qwen4-exl3-317" "$Q" qwen4_317 || die "packing failed (see the message above); rerun to resume"
+      local f
+      for f in tokenizer.json tokenizer_config.json config.json preprocessor_config.json video_preprocessor_config.json vocab.json; do
+        [ -f "$R/qwen4-exl3-317/$f" ] && cp -f "$R/qwen4-exl3-317/$f" "$Q/$f"
       done
       [ -s "$Q/chat_template.jinja" ] || hf download Qwen/Qwen4-35B-A3B chat_template.jinja --local-dir "$Q" >/dev/null 2>&1
       have_files "$Q/tokenizer.json" "$Q/chat_template.jinja" || die "the tokenizer or chat template is missing in $Q; fetch them with: hf download Qwen/Qwen4-35B-A3B tokenizer.json chat_template.jinja --local-dir $Q"
@@ -163,7 +178,23 @@ serve() {
   need_model
   say "start $MODEL"
   local MODE
-  case $MODEL in qwen4) MODE=qwen4-resident;; qwen38) MODE=qwen-flash-next;; glm) MODE=glm;; ds41) MODE=ds41;; esac
+  case $MODEL in 
+    qwen4)
+      MODE=qwen4-resident
+      ;;
+    qwen4-hybrid)
+      MODE=qwen4-hybrid
+      ;;
+    qwen38)
+      MODE=qwen-flash-next
+      ;;
+    glm)
+      MODE=glm
+      ;;
+    ds41)
+      MODE=ds41
+      ;;
+    esac
   if [ "$MODEL" = glm ] && [ ! -f "$R/glm/glm2rl2.pack" ]; then export GLM_PACK=glm205; fi
   bash "$SRC/scripts/console/model_switch.sh" "$MODE" || die "could not start $MODE; the message above says what is missing (usually build or fetch has not run)"
   printf '  waiting for the engine to load (the first start takes a few minutes while it warms)'
@@ -177,8 +208,15 @@ serve() {
     case $MODEL in
       qwen4)
         sudo install -m 0644 "$SRC/scripts/console/ps5lm-qwen4.service" /etc/systemd/system/ps5lm-qwen4.service
-        sudo systemctl disable --now ps5lm-server.service ps5lm-dash.service 2>/dev/null || true
+        sudo systemctl disable --now ps5lm-qwen4-hybrid.service ps5lm-server.service ps5lm-dash.service 2>/dev/null || true
         sudo systemctl enable ps5lm-qwen4.service
+        sudo systemctl daemon-reload
+        ok "boot service installed: qwen4 autostarts on every AI-mode boot"
+        ;;
+      qwen4-hybrid)
+        sudo install -m 0644 "$SRC/scripts/console/ps5lm-qwen4-hybrid.service" /etc/systemd/system/ps5lm-qwen4-hybrid.service
+        sudo systemctl disable --now ps5lm-qwen4.service ps5lm-server.service ps5lm-dash.service 2>/dev/null || true
+        sudo systemctl enable ps5lm-qwen4-hybrid.service
         sudo systemctl daemon-reload
         ok "boot service installed: qwen4 autostarts on every AI-mode boot"
         ;;
