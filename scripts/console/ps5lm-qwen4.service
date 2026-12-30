@@ -5,7 +5,7 @@ Description=PS5LM Qwen4-35B-A3B (qwen4-resident :8081 + unified Strata dash :808
 ConditionKernelCommandLine=!ps5lm.ai=0
 Wants=network-online.target ps5lowmem.service ps5boost.service ps5fan.service
 After=network-online.target ps5lm-min.service ps5lowmem.service ps5boost.service ps5fan.service
-Conflicts=ps5lm-server.service ps5lm-dash.service ps5lm-glm.service
+Conflicts=ps5lm-qwen4-hybrid.service ps5lm-server.service ps5lm-dash.service ps5lm-glm.service
 
 [Service]
 Type=oneshot

@@ -1,5 +1,5 @@
 // qwen4_exl3.glsl -- EXL3 expert slot byte offsets for Qwen4-35B-A3B (H=2048, I=512, E=256).
-// Matches runtime-qwen4/tools/pack_qwen4.py and qwen4_265.json byte-for-byte for any KH = 2*K (4, 5, 6).
+// Matches runtime-qwen4/tools/pack_qwen4.py and qwen4_2317.json byte-for-byte for any KH = 2*K (4, 5, 6).
 // Slot layout:
 //   down.suh f16[512] (1024 B) | down.svh f16[2048] (4096 B) | down.mul1 u32 (4 B) | down.trellis (65536*KH B)
 //   gate.suh f16[2048] (4096 B) | gate.svh f16[512] (1024 B) | gate.mul1 u32 (4 B) | gate.trellis (65536*KH B)

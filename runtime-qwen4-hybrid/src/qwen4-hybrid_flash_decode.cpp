@@ -1,4 +1,4 @@
-// qwen4_flash_decode.cpp -- Resident-mode CLI + --serve line-protocol engine for Qwen4-35B-A3B.
+// qwen4-hybrid_flash_decode.cpp -- Resident-mode CLI + --serve line-protocol engine for Qwen4-35B-A3B.
 #include "ps5lm/qwen4_flash.hpp"
 
 #include <algorithm>

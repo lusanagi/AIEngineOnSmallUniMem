@@ -1884,7 +1884,7 @@ def main():
     ap.add_argument("--pack-dir", required=True)
     ap.add_argument("--bin", required=True)
     ap.add_argument("--shaders", required=True)
-    ap.add_argument("--pack", default="qwen4_265")
+    ap.add_argument("--pack", default="qwen4_317")
     ap.add_argument("--max-ctx", type=int, default=8192)
     ap.add_argument("--port", type=int, default=8081)
     ap.add_argument("--vk-icd", default="/home/steam/ps5lm/mesa-ps5lm/radeon_icd.json")

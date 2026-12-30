@@ -28,7 +28,7 @@ namespace ps5lm::qwen4 {
 struct EngineOpts {
     std::string dir = "/home/steam/ps5lm/qwen4";
     std::string shaders = "/home/steam/ps5lm/build-qwen4/shaders";
-    std::string prefix = "qwen4_265";
+    std::string prefix = "qwen4_317";
     std::string mode = "resident";
     uint32_t max_ctx = 8192;
     uint32_t prefill_chunk = 256;

@@ -1821,7 +1821,7 @@ function render(d) {
     ["Dashboard running since", st.started ? st.started.replace("T", " ") : null],
   ] : [
     ["Model", "Qwen4-35B-A3B · 40 layers (30 Gated DeltaNet + 10 Qwen Sparse Attention), 256 routed experts (top-8) + 1 shared expert, 4-stream Hyper-Connections + Layer 1 PLE n-gram, 248,320 vocab"],
-    ["Weights", `EXL3 ${bitsStr} (${eng.pack || "qwen4_265k4"}) · ${isHybrid ? "Hybrid L1 GDDR6 + L2 /dev/ps5lowmem + NVMe io_uring" : "100% GPU-resident"}${resGib ? ` (${fmt(+resGib, 2)} GiB in GDDR6)` : ""}`],
+    ["Weights", `EXL3 ${bitsStr} (${eng.pack || "qwen4_317k4"}) · ${isHybrid ? "Hybrid L1 GDDR6 + L2 /dev/ps5lowmem + NVMe io_uring" : "100% GPU-resident"}${resGib ? ` (${fmt(+resGib, 2)} GiB in GDDR6)` : ""}`],
     ["Modalities & thinking", `${visStr} · Native reasoning effort: Off / Low / High / XHigh`],
     ["Served as", up.model || "qwen4-35b-a3b-ps5"],
     ["Context & batching", `${ctx ? fmt(ctx) : "1,048,576"} max tokens · M6 ${eng.max_batch || up.max_batch || 4}-slot continuous batching (${kfmt(eng.slot_ctx || up.slot_ctx || 60416)} tokens/slot with prefix reuse)`],
