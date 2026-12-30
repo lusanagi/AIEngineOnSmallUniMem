@@ -5,7 +5,10 @@
 # parameter and the PS5 platform drivers come from that tree, not from a stock CachyOS kernel.
 CFG=${1:-/boot/config-$(uname -r)}
 [ -r "$CFG" ] || { [ -r /proc/config.gz ] && CFG=/proc/config.gz; }
-[ -r "$CFG" ] || { echo "no kernel config found ($CFG)"; exit 2; }
+if [ ! -r "$CFG" ]; then
+  echo "no kernel config file; probing the running kernel instead"
+  exec bash "$(dirname "$0")/kconfig-runtime-check.sh"
+fi
 get() { case "$CFG" in *.gz) zcat "$CFG";; *) cat "$CFG";; esac | grep -E "^CONFIG_$1=" | cut -d= -f2; }
 rc=0
 need() {  # name, accepted regex, why
