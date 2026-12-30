@@ -16,7 +16,11 @@ echo "kernel: $(uname -r) (runtime probe, no config file needed)"
   && ok "COMPACTION (/proc/sys/vm/compact_memory)" \
   || fail "COMPACTION: /proc/sys/vm/compact_memory missing"
 
-modinfo udmabuf >/dev/null 2>&1 && ok "UDMABUF (module present)" || fail "UDMABUF: module not found"
+if [ -e /dev/udmabuf ] || [ -d /sys/module/udmabuf ] || modinfo udmabuf >/dev/null 2>&1; then
+  ok "UDMABUF (built-in or module present)"
+else
+  fail "UDMABUF: no /dev/udmabuf, no /sys/module/udmabuf, no module file"
+fi
 
 if command -v python3 >/dev/null 2>&1; then
   python3 -c "
